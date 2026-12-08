@@ -13,8 +13,8 @@ col_sel, col_info = st.columns([1.35, 1.65])
 with col_sel:
     versao = st.segmented_control(
         "Selecione a Versão",
-        options=["Versão 6 (17/11)", "Versão 5 (16/11)", "Versão 4 (11/11)", "Versão 3 (06/11)", "Versão 2 (05/11)", "Versão 1 (04/11)"],
-        default="Versão 6 (17/11)",
+        options=["Versão 7 (08/12)", "Versão 6 (17/11)", "Versão 5 (16/11)", "Versão 4 (11/11)", "Versão 3 (06/11)", "Versão 2 (05/11)", "Versão 1 (04/11)"],
+        default="Versão 7 (08/12)",
         key="versao_apresentacao"
     )
 
@@ -48,12 +48,18 @@ elif versao == "Versão 5 (16/11)":
         html_file = BRAIN_DIR / "apresentacao_alta_gestao_v5.html"
     download_name = "apresentacao_alta_gestao_v5_16_11.html"
     metric_label = "V5 (16/11/2026): Déficit R$ 42,57 Mi • Piso Essencial R$ 186,66 Mi • 18 Demandas (Serviços Gerais R$ 1,43 Mi)"
-else:
+elif versao == "Versão 6 (17/11)":
     html_file = BASE_DIR / "apresentacao_alta_gestao_v6.html"
     if not html_file.exists():
         html_file = BRAIN_DIR / "apresentacao_alta_gestao_v6.html"
     download_name = "apresentacao_alta_gestao_v6_17_11.html"
     metric_label = "V6 (17/11/2026): Déficit R$ 42,46 Mi • Piso Essencial R$ 186,54 Mi • 18 Demandas (Comando Volante R$ 221,5 mil • SAP R$ 175,7 mil)"
+else:
+    html_file = BASE_DIR / "apresentacao_alta_gestao_v7.html"
+    if not html_file.exists():
+        html_file = BRAIN_DIR / "apresentacao_alta_gestao_v7.html"
+    download_name = "apresentacao_alta_gestao_v7_08_12.html"
+    metric_label = "V7 (08/12/2026): Déficit R$ 40,22 Mi • Piso Essencial R$ 184,31 Mi • 16 Demandas (Serviços Gerais R$ 99,0 mil • OCR Fixo R$ 2,84 Mi • Call Center R$ 1,91 Mi)"
 
 if not html_file.exists():
     html_file = BASE_DIR / "apresentacao_alta_gestao.html"
