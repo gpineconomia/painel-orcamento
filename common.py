@@ -570,6 +570,7 @@ def executar_atualizacao_geral():
             import sync_github
             import indicacoes_data
             import liquidado_mensal_data
+            import daof_empenho_data
             import contratacoes_data
             import pca_data
 
@@ -590,6 +591,10 @@ def executar_atualizacao_geral():
                 liquidado_mensal_data.download_liquidado_mensal_csv()
             except Exception:
                 pass
+            try:
+                daof_empenho_data.download_empenhado_projeto_csv()
+            except Exception:
+                pass
             sync_github.sync_to_github(refresh_sp=False)
         except Exception:
             pass
@@ -605,6 +610,7 @@ def executar_atualizacao_geral():
                 data_source.BASE_DIR / "data" / "contratacoes_2026_cache.xlsx",
                 data_source.BASE_DIR / "data" / "liquidado_mensal_sap.csv",
                 data_source.BASE_DIR / "data" / "declarado_empenhado_seq_sap.csv",
+                data_source.BASE_DIR / "data" / "empenhado_projeto_sap.csv",
             ]
             for c_file in cloud_files:
                 data_source.fetch_from_github_cloud(c_file.name, c_file)

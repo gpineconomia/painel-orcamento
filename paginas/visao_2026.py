@@ -138,8 +138,8 @@ with c5:
     )
 
 # ------------------------------------------------------------------ ABAS ANALÍTICAS
-tab_geral, tab_onde, tab_quando, tab_qual, tab_dados, tab_contrat = st.tabs(
-    ["📊 Visão geral", "📍 Onde", "📅 Quando", "✅ Andamento e qualidade", "📋 Dados", "🤝 Contratações"]
+tab_geral, tab_onde, tab_quando, tab_qual, tab_dados, tab_contrat, tab_daof = st.tabs(
+    ["📊 Visão geral", "📍 Onde", "📅 Quando", "✅ Andamento e qualidade", "📋 Dados", "🤝 Contratações", "📌 DAOFs sem Empenho"]
 )
 
 # ------------------------------------------------------------------ 1. Visão geral
@@ -437,3 +437,8 @@ with tab_dados:
 with tab_contrat:
     import contratacoes_data
     contratacoes_data.render_contratacoes_dashboard(key_prefix="tab_visao_")
+
+# ------------------------------------------------------------------ 7. DAOFs sem Empenho (IPOF × SIAFIC)
+with tab_daof:
+    import daof_empenho_data
+    daof_empenho_data.render_daofs_sem_empenho_tab(key_prefix="tab_visao_daof_")

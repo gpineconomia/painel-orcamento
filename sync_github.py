@@ -53,6 +53,7 @@ FILES_TO_SYNC = [
     "pca_data.py",
     "liquidado_mensal_data.py",
     "indicacoes_data.py",
+    "daof_empenho_data.py",
     "contratacoes_data.py",
     "teste_sap_bo.py",
     "sync_github.py",
@@ -64,6 +65,7 @@ FILES_TO_SYNC = [
     "data/contratacoes_2026_cache.xlsx",
     "data/liquidado_mensal_sap.csv",
     "data/declarado_empenhado_seq_sap.csv",
+    "data/empenhado_projeto_sap.csv",
     "atualizar_siafic_07h30.vbs",
     "iniciar_segundo_plano.vbs",
 ]
@@ -99,14 +101,16 @@ def refresh_sap_bo() -> bool:
     try:
         import liquidado_mensal_data
         import indicacoes_data
+        import daof_empenho_data
 
-        print(f"[{datetime.now():%H:%M:%S}] Iniciando extração do SIAFIC (SAP BO - IDs: 32115483 e 42943444)...")
+        print(f"[{datetime.now():%H:%M:%S}] Iniciando extração do SIAFIC (SAP BO - IDs: 32115483, 42943444 e 34365871)...")
         ok1 = liquidado_mensal_data.download_liquidado_mensal_csv()
         ok2 = indicacoes_data.download_declarado_empenhado_seq_csv()
-        if ok1 or ok2:
+        ok3 = daof_empenho_data.download_empenhado_projeto_csv()
+        if ok1 or ok2 or ok3:
             last_sync_file = BASE_DIR / "data" / ".last_sap_sync.txt"
             last_sync_file.write_text(datetime.now().isoformat(), encoding="utf-8")
-            print(f"[{datetime.now():%H:%M:%S}] SIAFIC atualizado com sucesso (LiquidadoMensal={ok1}, PorSequencial={ok2}).")
+            print(f"[{datetime.now():%H:%M:%S}] SIAFIC atualizado com sucesso (LiquidadoMensal={ok1}, PorSequencial={ok2}, EmpenhadoProjeto={ok3}).")
             return True
         else:
             print(f"[{datetime.now():%H:%M:%S}] Falha na extração do SIAFIC.")
