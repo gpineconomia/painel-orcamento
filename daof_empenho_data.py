@@ -501,14 +501,20 @@ def load_daofs_vs_empenho_2026(
     return df_cons, df_at, updated_sap, updated_plan
 
 
-def _fmt_brl(v: float | int | None) -> str:
+def _fmt_brl(v: float | int | None, prefix: bool = True) -> str:
     if v is None or pd.isna(v):
-        return "R$ 0,00"
+        return "R$ 0,00" if prefix else "0,00"
     val = float(v)
     sign = "-" if val < -0.004 else ""
     a = abs(val) if abs(val) >= 0.004 else 0.0
     s = f"{a:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    return f"R$ {sign}{s}"
+    return f"R$ {sign}{s}" if prefix else f"{sign}{s}"
+
+
+def _fmt_pct(v: float | int | None) -> str:
+    if v is None or pd.isna(v):
+        return "0,0%"
+    return f"{float(v):.1f}%".replace(".", ",")
 
 
 def _fmt_short(v: float | int | None) -> str:
@@ -765,6 +771,7 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
             .sort_values("Saldo", ascending=True)
         )
         by_uni["Rotulo"] = by_uni.apply(lambda r: f"{_fmt_short(r['Saldo'])} ({int(r['Qtd'])})", axis=1)
+        by_uni["Saldo_BRL"] = by_uni["Saldo"].apply(_fmt_brl)
         bar_color = "#DC2626" if modo == "🔴 Sem Empenho (R$ 0)" else ("#D97706" if modo == "🟠 Empenho Parcial" else "#0A6B56")
         fig_u = px.bar(
             by_uni,
@@ -772,11 +779,16 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
             x="Saldo",
             orientation="h",
             text="Rotulo",
+            custom_data=["Saldo_BRL", "Qtd"],
             title=f"Saldo a Empenhar por Unidade — {modo}",
             labels={"Saldo": "Saldo a Empenhar (R$)", "Unidade": ""},
             color_discrete_sequence=[bar_color],
         )
-        fig_u.update_traces(textposition="outside", cliponaxis=False)
+        fig_u.update_traces(
+            textposition="outside",
+            cliponaxis=False,
+            hovertemplate="<b>%{y}</b><br>Saldo a Empenhar: %{customdata[0]}<br>Processos: %{customdata[1]}<extra></extra>",
+        )
         fig_u.update_xaxes(range=[0, max(float(by_uni["Saldo"].max()) * 1.32, 1.0)])
         st.plotly_chart(style(fig_u, height=340), width="stretch", key=f"{key_prefix}chart_uni")
 
@@ -788,6 +800,7 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
         by_age["Ordem"] = by_age["Faixa_Aging"].map(lambda x: FAIXAS_AGING_ORDEM.index(x) if x in FAIXAS_AGING_ORDEM else 99)
         by_age = by_age.sort_values("Ordem")
         by_age["Rotulo"] = by_age.apply(lambda r: f"{_fmt_short(r['Saldo'])} ({int(r['Qtd'])})", axis=1)
+        by_age["Saldo_BRL"] = by_age["Saldo"].apply(_fmt_brl)
         aging_colors = {
             "0–15 dias": "#10B981",
             "16–30 dias": "#3B82F6",
@@ -802,11 +815,16 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
             color="Faixa_Aging",
             color_discrete_map=aging_colors,
             text="Rotulo",
+            custom_data=["Saldo_BRL", "Qtd"],
             category_orders={"Faixa_Aging": FAIXAS_AGING_ORDEM},
             title="Tempo em Aberto desde a Emissão da DAOF (Aging)",
             labels={"Saldo": "Saldo a Empenhar (R$)", "Faixa_Aging": "Faixa de Dias"},
         )
-        fig_a.update_traces(textposition="outside", cliponaxis=False)
+        fig_a.update_traces(
+            textposition="outside",
+            cliponaxis=False,
+            hovertemplate="<b>%{x}</b><br>Saldo a Empenhar: %{customdata[0]}<br>Processos: %{customdata[1]}<extra></extra>",
+        )
         fig_a.update_yaxes(range=[0, max(float(by_age["Saldo"].max()) * 1.25, 1.0)])
         fig_a.update_layout(showlegend=False)
         st.plotly_chart(style(fig_a, height=340), width="stretch", key=f"{key_prefix}chart_aging")
@@ -814,7 +832,7 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
     # ------------------------------------------------------------------ TABELA CONSOLIDADA
     st.subheader(f"Relação de IPOFs / Processos — {modo} ({len(df_view)})")
 
-    df_table = df_view[[
+    df_export = df_view[[
         "Status",
         "IPOFs",
         "DAOF_Observacao",
@@ -835,25 +853,24 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
         "Data_Ref_DAOF": "Data DAOF",
         "Dias_Em_Aberto": "Dias em Aberto",
         "Processos_SEI": "Processo(s) SEI",
-        "Valor_DAOF": "Valor DAOF",
-        "Empenhado_SAP": "Empenhado (SIAFIC)",
-        "Saldo_A_Empenhar": "Saldo a Empenhar",
+        "Valor_DAOF": "Valor DAOF (R$)",
+        "Empenhado_SAP": "Empenhado SIAFIC (R$)",
+        "Saldo_A_Empenhar": "Saldo a Empenhar (R$)",
         "Pct_Empenhado": "% Empenhado",
     }).copy()
+
+    df_table = df_export.copy()
+    df_table["Data DAOF"] = pd.to_datetime(df_table["Data DAOF"], errors="coerce").dt.strftime("%d/%m/%Y").fillna("-")
+    df_table["Dias em Aberto"] = df_table["Dias em Aberto"].apply(lambda v: f"{int(v)} d" if pd.notna(v) else "-")
+    for col_val in ("Valor DAOF (R$)", "Empenhado SIAFIC (R$)", "Saldo a Empenhar (R$)"):
+        df_table[col_val] = df_table[col_val].apply(lambda v: _fmt_brl(v, prefix=False))
+    df_table["% Empenhado"] = df_table["% Empenhado"].apply(_fmt_pct)
 
     st.dataframe(
         df_table,
         hide_index=True,
         width="stretch",
         height=min(560, max(220, 42 * len(df_table) + 52)),
-        column_config={
-            "Data DAOF": st.column_config.DateColumn(format="DD/MM/YYYY"),
-            "Dias em Aberto": st.column_config.NumberColumn(format="%d d"),
-            "Valor DAOF": st.column_config.NumberColumn(format="R$ %.2f"),
-            "Empenhado (SIAFIC)": st.column_config.NumberColumn(format="R$ %.2f"),
-            "Saldo a Empenhar": st.column_config.NumberColumn(format="R$ %.2f"),
-            "% Empenhado": st.column_config.ProgressColumn(min_value=0.0, max_value=100.0, format="%.1f%%"),
-        },
     )
 
     # ------------------------------------------------------------------ DETALHAMENTO INDIVIDUAL (EXPANDER)
@@ -884,18 +901,18 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
                 "DAOF_Resumo": "DAOF / Observação",
                 "Data_Indicacao": "Data DAOF",
                 "Seq": "Sequencial",
-                "Valor_Indicado_2026": "Valor Indicado (DAOF)",
+                "Valor_Indicado_2026": "Valor Indicado (R$)",
                 "Responsável pelo Preenchimento": "Responsável",
-            })
+            }).copy()
+            if "Data DAOF" in det_disp.columns:
+                det_disp["Data DAOF"] = pd.to_datetime(det_disp["Data DAOF"], errors="coerce").dt.strftime("%d/%m/%Y").fillna("-")
+            if "Valor Indicado (R$)" in det_disp.columns:
+                det_disp["Valor Indicado (R$)"] = det_disp["Valor Indicado (R$)"].apply(lambda v: _fmt_brl(v, prefix=False))
             st.dataframe(
                 det_disp,
                 hide_index=True,
                 width="stretch",
                 height=360,
-                column_config={
-                    "Data DAOF": st.column_config.DateColumn(format="DD/MM/YYYY"),
-                    "Valor Indicado (DAOF)": st.column_config.NumberColumn(format="R$ %.2f"),
-                },
             )
 
     # ------------------------------------------------------------------ EXPORTAÇÃO CSV + NOTA METODOLÓGICA
@@ -903,7 +920,7 @@ def render_daofs_sem_empenho_tab(key_prefix: str = "daof_emp_") -> None:
     with dl_col1:
         st.download_button(
             "⬇️ Baixar CSV (DAOFs sem Empenho)",
-            df_table.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
+            df_table.to_csv(index=False, sep=";").encode("utf-8-sig"),
             "daofs_sem_empenho_2026.csv",
             "text/csv",
             key=f"{key_prefix}btn_csv",
