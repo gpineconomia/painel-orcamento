@@ -326,6 +326,10 @@ def load_deficit_2027() -> tuple[pd.DataFrame, datetime, str | None]:
         "nível médio": "Gestão Integrada",
         "nivel medio": "Gestão Integrada",
         "desenvolvimento": "Tecnologia da Informação",
+        "mobiliário": "Gestão Integrada",
+        "mobiliario": "Gestão Integrada",
+        "auditório": "Gestão Integrada",
+        "auditorio": "Gestão Integrada",
     }
 
     start_row = 8
