@@ -330,6 +330,8 @@ def load_deficit_2027() -> tuple[pd.DataFrame, datetime, str | None]:
         "mobiliario": "Gestão Integrada",
         "auditório": "Gestão Integrada",
         "auditorio": "Gestão Integrada",
+        "gráficos": "Gestão Integrada",
+        "graficos": "Gestão Integrada",
     }
 
     start_row = 8
@@ -405,7 +407,7 @@ def load_deficit_2027() -> tuple[pd.DataFrame, datetime, str | None]:
             tipo = "Nova Contratação"
         elif "prorroga" in desp_lower:
             tipo = "Prorrogação"
-        elif "vigente" in desp_lower:
+        elif "vigente" in desp_lower or "vigência" in desp_lower or "vigencia" in desp_lower:
             tipo = "Contrato Vigente"
         elif "complementar" in desp_lower:
             tipo = "Complementar"
